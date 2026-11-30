@@ -79,6 +79,8 @@ timeInput.addEventListener('input',refreshCompare);
 dateInput.addEventListener('input',()=>{if(picked.size)refreshCompare();});
 const playBtn=element('play');new MutationObserver(()=>{if(picked.size)refreshCompare();}).observe(element('timeOut'),{childList:true});
 void playBtn;
+// start with all 12 sun paths drawn (Nat 2026-11-30 "default start all"); "ล้าง" clears them.
+for(let i=1;i<=12;i++)picked.add(i);mainMonth=new Date().getMonth()+1;refreshCompare();
 
 element('estate').onclick = () => view?.estateView();
 standOff.oninput=tilt.oninput=repaint;

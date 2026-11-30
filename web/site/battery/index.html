@@ -187,32 +187,35 @@ fetch(document.querySelector('script[data-hours]')?.dataset.hours||'../data/hour
       if(rep===3)H.push({pv,u,toHouse,toBat,fromBat,buy,extra,soc,pct:usable?soc/usable:0});}
     return {H,panels,kwh,usable,T};}
   const C={pv:'#ffc53d',bat:'#3fd17a',buy:'#ff6b4a',extra:'#8aa0ff',house:'#e8efe8'};
-  function arrow(x1,y1,x2,y2,kw,color){if(kw<0.02)return '';const w=Math.min(22,2+kw*5);
-    return `<path class="fl" d="M${x1},${y1} C${(x1+x2)/2},${y1} ${(x1+x2)/2},${y2} ${x2},${y2}" stroke="${color}" stroke-width="${w}" opacity=".9"/>`+
-      `<text x="${(x1+x2)/2}" y="${(y1+y2)/2-w/2-6}" fill="${color}" font-size="15" font-weight="700" text-anchor="middle">${kw.toFixed(1)} kW</text>`;}
-  function draw(){const {H,panels,kwh,usable,T}=simulate(),h=+$('f-hour').value,s=H[h];
+  let LB=[];
+  function arrow(x1,y1,x2,y2,kw,color,lx,ly){if(kw<0.02)return '';const w=Math.min(22,2+kw*5);
+    LB.push({x:lx??(x1+x2)/2,y:ly??(y1+y2)/2,t:kw.toFixed(1)+' kW',color});
+    return `<path class="fl" d="M${x1},${y1} C${(x1+x2)/2},${y1} ${(x1+x2)/2},${y2} ${x2},${y2}" stroke="${color}" stroke-width="${w}" opacity=".9"/>`;}
+  const labels=()=>LB.map(l=>`<rect x="${l.x-36*K}" y="${l.y-13*K}" width="${72*K}" height="${26*K}" rx="${13*K}" fill="#0f1714" stroke="${l.color}" stroke-width="1.5"/>`+
+    `<text x="${l.x}" y="${l.y+5*K}" fill="${l.color}" font-size="${15*K}" font-weight="700" text-anchor="middle">${l.t}</text>`).join('');
+  let K=1;function draw(){K=svg.clientWidth&&svg.clientWidth<700?1.8:1;const {H,panels,kwh,usable,T}=simulate(),h=+$('f-hour').value,s=H[h];
     $('f-time').textContent=String(h).padStart(2,'0')+':00';
     const sunUp=T.pv[h]>0.02, cols=Math.min(10,panels), rows=Math.ceil(panels/cols), pw=Math.min(26,190/cols), ph=pw*1.5;
     let pan='';for(let i=0;i<panels;i++){const c=i%cols,r=Math.floor(i/cols);pan+=`<rect x="${40+c*(pw+4)}" y="${150+r*(ph+5)}" width="${pw}" height="${ph}" rx="2" fill="#1b2f4d" stroke="#8fb3d9" stroke-width="1.2"/>`;}
     const bx=430,by=250,bw=150,bh=90,lvl=Math.max(0,Math.min(1,s.pct));
     const bat=`<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="10" fill="#0c120f" stroke="#cfe" stroke-width="3"/><rect x="${bx+bw}" y="${by+30}" width="10" height="30" rx="3" fill="#cfe"/>`+
       `<rect x="${bx+6}" y="${by+6}" width="${(bw-12)*lvl}" height="${bh-12}" rx="6" fill="${lvl>.95?'#3fd17a':lvl>.2?'#7cc36a':'#ff6b4a'}"/>`+
-      `<text x="${bx+bw/2}" y="${by+bh/2+7}" fill="#fff" font-size="22" font-weight="800" text-anchor="middle">${usable?Math.round(lvl*100)+'%':'ไม่มีแบต'}</text>`+
-      `<text x="${bx+bw/2}" y="${by+bh+24}" fill="#9fb0a4" font-size="14" text-anchor="middle">แบต ${kwh} kWh (ใช้ได้ ${usable.toFixed(1)})</text>`;
+      `<text x="${bx+bw/2}" y="${by+bh/2+7}" fill="#fff" font-size="${22*K}" font-weight="800" text-anchor="middle">${usable?Math.round(lvl*100)+'%':'ไม่มีแบต'}</text>`+
+      `<text x="${bx+bw/2}" y="${by+bh+24}" fill="#9fb0a4" font-size="${14*K}" text-anchor="middle">แบต ${kwh} kWh (ใช้ได้ ${usable.toFixed(1)})</text>`;
     const house=`<path d="M780 170 L860 110 L940 170 L940 260 L780 260 Z" fill="#26342c" stroke="${C.house}" stroke-width="3"/><rect x="845" y="205" width="30" height="55" fill="#0c120f"/>`+
-      `<text x="860" y="290" fill="#e8efe8" font-size="15" font-weight="700" text-anchor="middle">บ้านใช้ ${s.u.toFixed(1)} kW</text>`;
-    const grid=`<path d="M860 20 L840 80 M860 20 L880 80 M845 50 L875 50 M835 80 L885 80" stroke="#9fb0a4" stroke-width="4" fill="none"/><text x="905" y="55" fill="#9fb0a4" font-size="14">การไฟฟ้า</text>`;
-    const sun=sunUp?`<circle cx="130" cy="55" r="${18+Math.min(18,T.pv[h]*4)}" fill="#ffc53d" opacity=".95"/><text x="190" y="62" fill="#ffc53d" font-size="15" font-weight="700">แดด → แผงผลิต ${s.pv.toFixed(1)} kW</text>`:
-      `<circle cx="130" cy="55" r="20" fill="#2a3550"/><text x="165" y="62" fill="#9fb0a4" font-size="15">กลางคืน · แผงไม่ผลิต</text>`;
+      `<text x="860" y="290" fill="#e8efe8" font-size="${15*K}" font-weight="700" text-anchor="middle">บ้านใช้ ${s.u.toFixed(1)} kW</text>`;
+    const grid=`<path d="M860 20 L840 80 M860 20 L880 80 M845 50 L875 50 M835 80 L885 80" stroke="#9fb0a4" stroke-width="4" fill="none"/><text x="${K>1?828:905}" y="55" fill="#9fb0a4" font-size="${14*K}" text-anchor="${K>1?'end':'start'}">การไฟฟ้า</text>`;
+    const sun=sunUp?`<circle cx="130" cy="55" r="${18+Math.min(18,T.pv[h]*4)}" fill="#ffc53d" opacity=".95"/><text x="190" y="62" fill="#ffc53d" font-size="${15*K}" font-weight="700">แดด → แผงผลิต ${s.pv.toFixed(1)} kW</text>`:
+      `<circle cx="130" cy="55" r="20" fill="#2a3550"/><text x="165" y="62" fill="#9fb0a4" font-size="${15*K}">กลางคืน · แผงไม่ผลิต</text>`;
     const pvx=40+cols*(pw+4),pvy=150+rows*(ph+5)/2;
-    svg.innerHTML=sun+pan+`<text x="40" y="${165+rows*(ph+5)}" fill="#9fb0a4" font-size="14">แผง ${panels} × ${HR.panel_w} W = ${(panels*HR.panel_w/1000).toFixed(2)} kWp</text>`+bat+house+grid+
+    LB=[];svg.innerHTML=sun+pan+`<text x="40" y="${165+rows*(ph+5)}" fill="#9fb0a4" font-size="${14*K}">แผง ${panels} × ${HR.panel_w} W = ${(panels*HR.panel_w/1000).toFixed(2)} kWp</text>`+bat+house+grid+
       arrow(pvx,pvy,780,215,s.toHouse,C.pv)+arrow(pvx,pvy+10,bx,by+bh/2,s.toBat,C.bat)+arrow(bx+bw+10,by+bh/2,780,240,s.fromBat,C.bat)+
-      arrow(860,82,860,108,s.buy,C.buy)+arrow(pvx,pvy-10,830,40,s.extra,C.extra);
+      arrow(860,82,860,108,s.buy,C.buy,K>1?930:960,96)+arrow(pvx,pvy-10,830,40,s.extra,C.extra)+labels();
     const day=H.reduce((a,x)=>({buy:a.buy+x.buy,bat:a.bat+x.fromBat,extra:a.extra+x.extra,pv:a.pv+x.pv}),{buy:0,bat:0,extra:0,pv:0}),full=H.some(x=>x.pct>.98);
     $('f-note').innerHTML=`วันเฉลี่ยของ ${$('f-month').value} (${T.n} วัน): แผงผลิต <b style="color:${C.pv}">${day.pv.toFixed(1)}</b> kWh · แบตจ่ายให้บ้าน <b style="color:${C.bat}">${day.bat.toFixed(1)}</b> · ซื้อจากการไฟฟ้า <b style="color:${C.buy}">${day.buy.toFixed(1)}</b> · ไฟเหลือที่แบตรับไม่ไหว <b style="color:${C.extra}">${day.extra.toFixed(1)}</b> kWh · แบต${full?'<b style="color:#3fd17a"> เต็ม</b>':'ไม่เต็ม'}ในวันนี้ · เส้นยิ่งหนา = ไฟยิ่งเยอะ`;}
   let timer;$('f-play').onclick=()=>{if(timer){clearInterval(timer);timer=0;$('f-play').textContent='เล่นทั้งวัน';return;}
     $('f-play').textContent='หยุด';$('f-hour').value=0;timer=setInterval(()=>{const v=+$('f-hour').value;if(v>=23){clearInterval(timer);timer=0;$('f-play').textContent='เล่นทั้งวัน';}else{$('f-hour').value=v+1;}draw();},450);draw();};
-  ['f-month','f-hour','t-panels','t-kwh','t-ac','t-dod'].forEach(id=>document.getElementById(id).addEventListener('input',draw));draw();
+  ['f-month','f-hour','t-panels','t-kwh','t-ac','t-dod'].forEach(id=>document.getElementById(id).addEventListener('input',draw));draw();addEventListener('resize',draw);
 });
 </script>
 </html>
