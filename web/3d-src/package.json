@@ -1,0 +1,14 @@
+{
+  "name": "doi-saket-solar-study",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && node tests/regression.mjs"
+  },
+  "devDependencies": {
+    "@types/three": "0.160.0",
+    "typescript": "5.9.3"
+  }
+}

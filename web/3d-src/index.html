@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'">
+<title>Home solar · Roof &amp; shadow study</title><link rel="stylesheet" href="style.css"><link rel="icon" href="data:,"></head>
+<body>
+<main id="study"><div id="viewport" aria-label="Interactive 3D roof, solar arrays, neighbours and trees"></div>
+<div class="stage-ui">
+  <header class="stage-top">
+    <div><span class="eyebrow">NORTHERN THAILAND · HOME SOLAR STUDY</span><h1>Roof &amp; shadow study</h1></div>
+    <div class="stage-actions"><button id="estate">Estate view</button><button id="reset">Home view</button>
+    <button id="proof-capture" hidden></button><span id="proof-image" hidden></span><button id="fullscreen" aria-pressed="false">Fullscreen</button></div>
+  </header>
+  <nav class="month-strip" id="months" aria-label="Compare months"></nav>
+  <div class="stage-bottom">
+    <section class="stage-card">
+      <fieldset class="switch"><legend>Roof configuration</legend><label><input type="radio" name="photo" value="birthday" checked>Birthday 2024-04-22</label><label><input type="radio" name="photo" value="1">Photo 1</label><label><input type="radio" name="photo" value="2">Photo 2</label></fieldset>
+      <div id="configuration"></div>
+      <div class="pair"><label for="time">Local time (UTC+7)</label><output id="timeOut" for="time"></output></div>
+      <input id="time" type="range" min="0" max="1439" value="540">
+      <div class="pair"><button id="play">▶ Play day</button><div id="sunInfo"></div></div>
+      <details class="stage-details"><summary>Date &amp; bearing</summary>
+        <label for="date">Local date</label> <input id="date" type="date" value="2026-11-04">
+        <input type="range" id="day" aria-label="Day of year" min="1" max="365">
+        <div class="pair"><label for="heading">Photo-top bearing</label><output id="headingOut" for="heading"></output></div>
+        <input id="heading" type="range" min="0" max="359" step="1" value="30">
+      </details>
+      <details class="stage-details"><summary>Panel mounting</summary>
+        <label for="standoff">Stand-off (cm)</label> <input id="standoff" type="number" min="5" max="45" value="12">
+        <label for="tilt">Tilt (°)</label> <input id="tilt" type="number" min="10" max="45" step=".1" value="25.1">
+        <button id="mount-reset">Reset to roof pitch</button>
+      </details>
+    </section>
+    <section class="stage-card readout"><div id="compare-table"></div>
+      <div id="house-picker"><div class="eyebrow">ESTATE ROOFS</div><p>Click a roof to identify it.</p><div id="house-selection" hidden></div></div>
+      <div class="eyebrow">SHADE NOW</div><div id="indicators"></div>
+    </section>
+  </div>
+  <p class="stage-credit">Drag to orbit · Scroll to zoom</p>
+</div>
+<div class="below-stage">
+<section class="card compare"><div class="cap"><b>04 &nbsp; ENERGY SPLIT</b></div><div id="comparison" aria-live="polite">Loading the measured vs modelled split…</div></section>
+<details class="card"><summary>What is measured, and what is assumed?</summary><p><b>Measured:</b> site-level inverter output (FusionSolar), not per panel. The array is 10 portrait half-cut 580 W modules (5.8 kWp) in two groups of 3 and 7, laid out from the installation-day photo.</p><p><b>Public version:</b> the location is withheld. The sun is computed for 19°N, 99°E, which is tens of kilometres from the house. The neighbouring houses are a synthetic housing-estate grid with the same roof type, not the real layout, and there is no satellite imagery.</p></details>
+<footer>HOME SOLAR &nbsp; / &nbsp; PUBLIC NOTEBOOK</footer></div></main><script type="module" src="dist/app.js"></script><script src="../nav.js" defer></script>
+</body></html>

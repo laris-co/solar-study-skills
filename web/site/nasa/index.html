@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NASA vs แผงจริง · Home solar</title>
+<style>
+:root{--bg:#0f1512;--card:#17201b;--line:#2c3a32;--fg:#eef2ea;--muted:#9fb0a4;--sun:#ffc53d;--nasa:#5aa9e6;--real:#3fd17a;--pred:#ffb02e;--curve:#ff6b4a;--eff:#c38bff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,-apple-system,sans-serif}
+header{display:flex;gap:16px;align-items:baseline;padding:14px 22px;border-bottom:1px solid var(--line)}h1{font-size:20px;margin:0}header span{color:var(--muted)}
+main{display:grid;grid-template-columns:minmax(320px,1fr) 2fr;gap:14px;padding:14px 22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
+.card h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+.full{grid-column:1/-1}canvas{width:100%;display:block}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.kpi b{display:block;font-size:22px}.kpi span{color:var(--muted);font-size:12px}
+.mapbox{position:relative}.mapbox img{width:100%;border-radius:8px;display:block}.pin{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border:3px solid #ff4d4d;border-radius:50%;left:50%;top:50%}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin:4px 0 6px}.legend i{display:inline-block;width:14px;height:3px;margin-right:5px;vertical-align:middle}
+table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}
+.bad{color:#ff8a7a}.note{color:var(--muted);font-size:12px}
+select,input{background:#0c120f;color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:4px 6px}
+.flag{background:#3a1c18;border:1px solid #7a3328;border-radius:8px;padding:10px 12px}
+@media(max-width:900px){main{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}}
+</style>
+<header><h1>NASA vs แผงจริง</h1><span id="sub"></span></header>
+<main>
+  <section class="card"><h2>พื้นที่ · ข้อมูลแสงจาก NASA</h2>
+    <div class="mapbox pubnote"><p style="font-size:15px;line-height:1.6">ภาคเหนือ ประเทศไทย<br><span class="note">ฉบับ public ไม่แสดงตำแหน่งบ้าน · แสงแดดใช้ช่องตาราง NASA POWER ~55 km</span></p></div>
+    <p class="note" id="mapnote"></p></section>
+  <section class="card"><h2>สรุป</h2><div class="kpis" id="kpis"></div>
+    <div class="flag" id="flag" style="margin-top:10px" hidden></div>
+    <h2 style="margin-top:12px">โมเดลไหนแม่นแค่ไหน (เรียนก่อน 1 พ.ค. 2026 · สอบหลังจากนั้น)</h2><table id="scores"></table></section>
+
+  <section class="card full"><h2>รายวันทั้งหมด · แสง NASA vs ไฟจริง vs ทำนาย</h2>
+    <div class="legend"><span><i style="background:var(--nasa)"></i>แสงบนระนาบแผง NASA (kWh/m²)</span><span><i style="background:var(--real)"></i>ไฟจริงจาก inverter (kWh)</span><span><i style="background:var(--pred)"></i>ทำนาย (physics, kWh)</span></div>
+    <canvas id="daily" height="260"></canvas></section>
+
+  <section class="card full"><h2>ทั้งวัน รายชั่วโมง · ปรับโค้งให้ตรง</h2>
+    <label>วัน <select id="day"></select></label> <span class="note" id="daynote"></span>
+    <div class="legend"><span><i style="background:#fff6"></i>ฟ้าใส (เพดาน)</span><span><i style="background:var(--pred)"></i>physics (NASA ล้วน)</span><span><i style="background:var(--curve)"></i>ปรับโค้งตามชั่วโมง</span><span><i style="background:var(--real)"></i>จริง 5 นาที</span></div>
+    <canvas id="hourly" height="280"></canvas></section>
+
+  <section class="card"><h2>ตัวปรับโค้งรายชั่วโมง (จริง ÷ physics)</h2><canvas id="hourk" height="220"></canvas>
+    <p class="note">ต่ำกว่า 1 = ได้น้อยกว่าที่ NASA คาด (เงา, ทิศแผง) · สูงกว่า 1 = ได้มากกว่า</p></section>
+  <section class="card"><h2>ประสิทธิภาพรายเดือน</h2>
+    <div class="legend"><span><i style="background:var(--real)"></i>PR (จริง ÷ ทฤษฎี)</span><span><i style="background:var(--eff)"></i>ประสิทธิภาพแผง %</span></div>
+    <canvas id="eff" height="220"></canvas></section>
+  <section class="card full"><h2>ตารางรายเดือน</h2><div style="overflow:auto"><table id="monthly"></table></div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function prep(c){const r=devicePixelRatio||1,w=c.clientWidth,h=+(c.dataset.h??=c.getAttribute('height'));c.width=w*r;c.height=h*r;c.style.height=h+'px';const x=c.getContext('2d');x.scale(r,r);return [x,w,h];}
+function axes(x,w,h,pad,ymax,ylab,xt){x.strokeStyle='#2c3a32';x.fillStyle='#9fb0a4';x.font='11px system-ui';
+  for(let i=0;i<=4;i++){const y=h-pad.b-(h-pad.t-pad.b)*i/4;x.beginPath();x.moveTo(pad.l,y);x.lineTo(w-pad.r,y);x.stroke();x.fillText((ymax*i/4).toFixed(ymax<5?1:0),4,y+4);}
+  x.fillText(ylab,4,pad.t-4);for(const [px,t] of xt)x.fillText(t,px-14,h-4);}
+function line(x,pts,color,width=1.6,dash){x.beginPath();x.strokeStyle=color;x.lineWidth=width;x.setLineDash(dash||[]);let on=false;
+  for(const p of pts){if(p==null||p[1]==null||isNaN(p[1])){on=false;continue;}on?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]);on=true;}x.stroke();x.setLineDash([]);x.lineWidth=1;}
+const roll=(a,n)=>a.map((_,i)=>{let s=0,c=0;for(let j=Math.max(0,i-n+1);j<=i;j++)if(a[j]!=null){s+=a[j];c++;}return c>=n/2?s/c:null;});
+
+fetch('../data/nasa.json').then(r=>r.json()).then(D=>{
+  const S=D.site,F=D.fit;
+  $('sub').textContent=`Home solar · ${S.kwp} kWp · แผงเอียง ${S.tilt}° หัน ${S.az}° · ${D.daily[0].date} → ${D.daily.at(-1).date}`;
+  $('mapnote').textContent=`NASA POWER ใช้ช่องตาราง ~55 km ครอบทั้งอำเภอ จึงเห็นเมฆทั้งภูมิภาค ไม่ใช่เงาบนหลังคาเรา · ${D.nasa_note}`;
+  const act=D.daily.filter(d=>d.actual!=null),tot=act.reduce((s,d)=>s+d.actual,0);
+  const y25=D.daily.filter(d=>d.date.startsWith('2025')&&d.actual!=null).reduce((s,d)=>s+d.actual,0);
+  const k=[[tot.toFixed(0)+' kWh','ผลิตจริงทั้งหมด'],[(y25/S.kwp).toFixed(0),'kWh/kWp ปี 2025'],[F.pr_hourly.toFixed(2),'PR ที่ fit ได้'],[F.hourly.curve_kw.test.r2.toFixed(2),'R² รายชั่วโมง (สอบ)']];
+  $('kpis').innerHTML=k.map(([b,s])=>`<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join('');
+  const nm={naive_kw:'NASA แบบเก่า (GHI×kWp×0.78)',physics_kw:'Physics (แสงบนระนาบแผง+อุณหภูมิ)',curve_kw:'Physics + ปรับโค้งรายชั่วโมง',naive:'รายวัน NASA แบบเก่า',physics:'รายวัน Physics'};
+  const row=(n,s)=>`<tr><td>${nm[n]}</td><td>${s.train.r2}</td><td>${s.test.r2}</td><td>${s.test.mae}</td><td>${s.test.bias_pct>0?'+':''}${s.test.bias_pct}%</td></tr>`;
+  $('scores').innerHTML='<tr><th>โมเดล</th><th>R² เรียน</th><th>R² สอบ</th><th>MAE สอบ</th><th>เกิน/ขาด</th></tr>'+
+    Object.entries(F.hourly).map(([n,s])=>row(n,s)).join('')+Object.entries(F.daily).map(([n,s])=>row(n,s)).join('')+
+    '<tr><td colspan=5 class="note">รายชั่วโมงหน่วย kW · รายวันหน่วย kWh · ทำนายเกินในช่วงสอบเพราะปี 2026 ผลิตได้ต่ำกว่าปกติ (ดูกรอบแดง)</td></tr>';
+  // drop check: last 45 days ratio
+  // generic drop check: last 30 days with data vs the 60 before them
+  const withP=D.daily.filter(d=>d.actual!=null&&d.physics),recent=withP.slice(-30),before=withP.slice(-90,-30);
+  const ratio=a=>a.reduce((s,d)=>s+d.actual,0)/a.reduce((s,d)=>s+d.physics,0);
+  if(recent.length>5&&before.length>5&&ratio(recent)<0.75*ratio(before)){$('flag').hidden=false;$('flag').innerHTML=`<b>ผลิตลดลง:</b> 30 วันล่าสุดได้ ${(ratio(recent)*100).toFixed(0)}% ของที่โมเดลทำนาย (ก่อนหน้า ${(ratio(before)*100).toFixed(0)}%) · เช็กก่อนว่าถูกปิดส่งไฟย้อนไหม: <code>python3 scripts/solar_energy.py capped</code> · ถ้าไม่ใช่ ค่อยตรวจแผง สาย หรือ inverter`;}
+
+  // daily chart
+  {const [x,w,h]=prep($('daily')),pad={l:34,r:10,t:14,b:18},n=D.daily.length,X=i=>pad.l+(w-pad.l-pad.r)*i/(n-1);
+   const ymax=40;axes(x,w,h,pad,ymax,'kWh',D.daily.map((d,i)=>[d,i]).filter(([d])=>d.date.endsWith('-01')&&+d.date.slice(5,7)%3===1).map(([d,i])=>[X(i),d.date.slice(2,7)]));
+   const Y=v=>h-pad.b-(h-pad.t-pad.b)*Math.min(v,ymax)/ymax;
+   x.fillStyle=css('--nasa')+'55';D.daily.forEach((d,i)=>{if(d.poa!=null){const y=Y(d.poa*5);x.fillRect(X(i),y,Math.max(1,(w-pad.l-pad.r)/n),h-pad.b-y);}});
+   line(x,roll(D.daily.map(d=>d.actual),7).map((v,i)=>[X(i),v==null?null:Y(v)]),css('--real'),2);
+   line(x,roll(D.daily.map(d=>d.physics),7).map((v,i)=>[X(i),v==null?null:Y(v)]),css('--pred'),2,[5,4]);
+   x.fillStyle='#9fb0a4';x.fillText('แท่งฟ้า = แสง NASA ×5 ให้อยู่สเกลเดียวกัน · เส้น = เฉลี่ย 7 วัน',pad.l+6,pad.t+10);}
+
+  // hourly day explorer
+  const days=Object.keys(D.days).sort();$('day').innerHTML=days.map(d=>`<option>${d}</option>`).join('');$('day').value=days.includes('2025-10-09')?'2025-10-09':days.at(-1);
+  function drawDay(){const d=D.days[$('day').value],[x,w,h]=prep($('hourly')),pad={l:34,r:10,t:14,b:18};
+    const X=m=>pad.l+(w-pad.l-pad.r)*(m-300)/(1140-300),ymax=6,Y=v=>h-pad.b-(h-pad.t-pad.b)*v/ymax;
+    axes(x,w,h,pad,ymax,'kW',[6,8,10,12,14,16,18].map(t=>[X(t*60),String(t).padStart(2,'0')+':00']));
+    const H=a=>d.hours.map((hh,i)=>[X(hh*60+30),a[i]==null?null:Y(a[i])]).filter(p=>p[0]>=pad.l&&p[0]<=w-pad.r);
+    x.fillStyle=css('--real')+'33';x.beginPath();x.moveTo(X(300),Y(0));for(const [m,v] of d.five)if(m>=300&&m<=1140)x.lineTo(X(m),Y(v));x.lineTo(X(1140),Y(0));x.fill();
+    line(x,d.five.filter(([m])=>m>=300&&m<=1140).map(([m,v])=>[X(m),Y(v)]),css('--real'),1.4);
+    line(x,H(d.clear),'#ffffff66',1.2,[3,4]);line(x,H(d.physics),css('--pred'),2.2);line(x,H(d.curve),css('--curve'),2.2);
+    const sum=a=>a.reduce((s,v)=>s+(v||0),0),real=d.five.reduce((s,[,v])=>s+v,0)/12;
+    $('daynote').textContent=`จริง ${real.toFixed(1)} kWh · physics ${sum(d.physics).toFixed(1)} · ปรับโค้ง ${sum(d.curve).toFixed(1)} · ฟ้าใส ${sum(d.clear).toFixed(1)} · แสง NASA ${(sum(d.ghi)/1000).toFixed(2)} kWh/m²`;}
+  $('day').onchange=drawDay;drawDay();
+
+  {const [x,w,h]=prep($('hourk')),pad={l:34,r:10,t:14,b:18},hs=Object.keys(F.hour_factor).map(Number),ymax=1.4;
+   const X=t=>pad.l+(w-pad.l-pad.r)*(t-5.5)/(13),Y=v=>h-pad.b-(h-pad.t-pad.b)*v/ymax;
+   axes(x,w,h,pad,ymax,'×',[6,9,12,15,18].map(t=>[X(t),t+':00']));x.strokeStyle='#ffffff44';x.beginPath();x.moveTo(pad.l,Y(1));x.lineTo(w-pad.r,Y(1));x.stroke();
+   for(const t of hs){const v=F.hour_factor[t];x.fillStyle=v<.9?'#ff8a7a':v>1.05?'#7fe0a0':'#c9d4cc';x.fillRect(X(t)-9,Y(v),18,h-pad.b-Y(v));}}
+
+  {const M=D.monthly.filter(m=>m.days>20),[x,w,h]=prep($('eff')),pad={l:34,r:34,t:14,b:18},n=M.length,X=i=>pad.l+(w-pad.l-pad.r)*(i+.5)/n;
+   axes(x,w,h,pad,1.2,'PR',M.map((m,i)=>[m,i]).filter(([m])=>/-(01|07)$/.test(m.month)).map(([m,i])=>[X(i),m.month.slice(2)]));
+   const Y=v=>h-pad.b-(h-pad.t-pad.b)*v/1.2,Y2=v=>h-pad.b-(h-pad.t-pad.b)*v/24;
+   M.forEach((m,i)=>{x.fillStyle=m.pr<.8?'#ff8a7a99':css('--real')+'99';x.fillRect(X(i)-4,Y(m.pr),8,h-pad.b-Y(m.pr));});
+   line(x,M.map((m,i)=>[X(i),Y2(m.eff)]),css('--eff'),2);x.fillStyle=css('--eff');x.fillText('% (ขวา, 0–24)',w-pad.r-70,pad.t+8);}
+
+  $('monthly').innerHTML='<tr><th>เดือน</th><th>แสง NASA GHI</th><th>บนระนาบแผง</th><th>ผลิตจริง kWh</th><th>ทำนาย kWh</th><th>จริง/ทำนาย</th><th>PR</th><th>ประสิทธิภาพแผง %</th><th>วัน</th></tr>'+
+    D.monthly.map(m=>{const r=m.actual/m.pred;return `<tr><td>${m.month}</td><td>${m.ghi}</td><td>${m.poa}</td><td>${m.actual}</td><td>${m.pred}</td><td class="${r<.8?'bad':''}">${(r*100).toFixed(0)}%</td><td class="${m.pr<.8?'bad':''}">${m.pr}</td><td>${m.eff}</td><td>${m.days}</td></tr>`}).join('');
+});
+</script>
+</html>
+
+<script src="../nav.js" defer></script>
+<style>body{padding-top:72px}@media(max-width:1340px){body{padding-top:0;padding-bottom:84px}}@media(max-width:700px){header{flex-wrap:wrap;gap:6px 12px;padding:14px 14px 10px}header h1{white-space:nowrap}main{padding:12px 10px;gap:10px}.ctrls{gap:10px}.ctrls label{width:100%;justify-content:space-between}.ctrls input[type=range]{flex:1}.kpis{grid-template-columns:1fr 1fr}.kpi b{font-size:19px}table{font-size:11px}th,td{padding:4px}.tabs button{margin-bottom:4px}}</style>

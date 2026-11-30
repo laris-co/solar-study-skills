@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>จำลองแบต + แผง · Home solar</title>
+<style>
+:root{--bg:#0f1512;--card:#17201b;--line:#2c3a32;--fg:#eef2ea;--muted:#9fb0a4;--use:#ff6b4a;--pv:#ffc53d;--bat:#3fd17a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,-apple-system,sans-serif}
+header{display:flex;gap:14px;align-items:baseline;padding:14px 22px;border-bottom:1px solid var(--line)}h1{font-size:20px;margin:0}header span,.note{color:var(--muted);font-size:12px}header a{color:#8fd0a6;margin-left:auto}
+main{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:14px 22px}.full{grid-column:1/-1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}.card h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+canvas{width:100%;display:block}table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}
+.grid td{text-align:center;font-weight:650;cursor:pointer}.grid td.sel{outline:2px solid #fff}.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-bottom:6px}.legend i{display:inline-block;width:14px;height:3px;margin-right:5px;vertical-align:middle}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.kpi b{display:block;font-size:22px}.kpi span{color:var(--muted);font-size:12px}
+.tabs button{background:#0c120f;color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:4px 10px;margin-right:4px;cursor:pointer}.tabs button.on{background:#2b4a36}
+.ctrls{display:flex;flex-wrap:wrap;gap:18px}.ctrls label{display:flex;align-items:center;gap:8px;font-size:13px}.ctrls b{min-width:72px;color:var(--pv)}
+blockquote{margin:8px 0;padding:8px 12px;border-left:3px solid var(--pv);background:#1d2721;border-radius:0 6px 6px 0}
+@media(max-width:900px){main{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}}
+</style>
+<header><h1>จำลองแบต + แผง</h1><span id="sub"></span></header>
+<main>
+<section class="card full"><h2>บ้านใช้ไฟยังไงทั้งวัน (เฉลี่ยรายชั่วโมงจากข้อมูลจริง)</h2>
+  <div class="tabs" id="season"></div>
+  <div class="legend"><span><i style="background:var(--use)"></i>บ้านใช้ (kW)</span><span><i style="background:var(--pv)"></i>แผง 10 × 580 W ผลิต (kW)</span><span><i style="background:#ffffff55"></i>โหลดพื้นฐานกลางดึก</span></div>
+  <canvas id="profile" height="250"></canvas><p class="note" id="profnote"></p></section>
+
+<section class="card full" id="tune"><h2>ปรับเองได้ · เพิ่มแผงแล้วแบตเต็มไหม</h2>
+  <div class="ctrls">
+    <label>แผง 580 W <input type="range" id="t-panels" min="10" max="30" value="17"><b id="v-panels"></b></label>
+    <label>แบต kWh <input type="range" id="t-kwh" min="0" max="48" step="1" value="16"><b id="v-kwh"></b></label>
+    <label>inverter kW <input type="range" id="t-ac" min="5" max="15" step="0.5" value="10"><b id="v-ac"></b></label>
+    <label>ใช้ได้จริง % <input type="range" id="t-dod" min="70" max="100" value="90"><b id="v-dod"></b></label>
+    <label>ช่วง <select id="t-range"><option value="all">ทุกวัน 2024-04 → ตอนนี้</option><option value="measured">เฉพาะวัดจริง (ไม่รวมโมเดล)</option><option value="2025">ปี 2025</option></select></label>
+  </div>
+  <div class="kpis" id="t-kpis" style="margin:10px 0"></div>
+  <div class="legend"><span><i style="background:var(--pv)"></i>แบตเต็ม (วัน, แกนขวา)</span><span><i style="background:var(--bat)"></i>แบตจ่ายให้บ้าน kWh/วัน</span><span><i style="background:var(--use)"></i>ยังซื้อ kWh/วัน</span><span><i style="background:#ffffff99"></i>ตอนนี้ (10 แผง ไม่มีแบต) ซื้อ</span></div>
+  <canvas id="t-chart" height="300"></canvas><p class="note" id="t-note"></p></section>
+
+<section class="card full"><h2>รายเดือนทุกเดือน · แบตกับแผง 5.8 kWp ตอนนี้</h2>
+  <div class="tabs" id="mpack"></div>
+  <div class="legend"><span><i style="background:var(--bat)"></i>แบตจ่ายให้บ้าน kWh/วัน</span><span><i style="background:var(--use)"></i>ยังต้องซื้อ kWh/วัน</span><span><i style="background:#ffffff99"></i>ไม่มีแบตต้องซื้อ</span><span><i style="background:var(--pv)"></i>วันที่แบตเต็ม (ขวา)</span></div>
+  <canvas id="monthly" height="300"></canvas>
+  <p class="note" id="mnote"></p>
+  <div style="overflow:auto"><table id="mtable"></table></div></section>
+
+<section class="card"><h2>ใช้ไฟตัวเองได้กี่ % (แตะช่องเพื่อดูรายละเอียด)</h2><table class="grid" id="grid"></table>
+  <p class="note">แถว = จำนวนแผง 580 W · คอลัมน์ = แบต kWh (16 = 1 ก้อน ใช้ได้ 14.4) · สีเขียวเข้ม = พึ่งตัวเองได้มาก</p></section>
+<section class="card"><h2>ชุดที่เลือก</h2><div class="kpis" id="kpis"></div><div id="say"></div></section>
+
+<section class="card full"><h2>ไฟที่ต้องซื้อจากการไฟฟ้า kWh/ปี · ทุกชุดแผง × แบต</h2><canvas id="bills" height="240"></canvas>
+  <p class="note">แท่งยิ่งเตี้ย = พึ่งตัวเองได้มาก · เส้นประ = ชุดตอนนี้ (10 แผง ไม่มีแบต)</p></section>
+<section class="card full"><h2>ตารางเต็ม</h2><div style="overflow:auto"><table id="table"></table></div>
+  <p class="note" id="assume"></p></section>
+</main>
+<script>
+const $=id=>document.getElementById(id),css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function prep(c){const r=devicePixelRatio||1,w=c.clientWidth,h=+(c.dataset.h??=c.getAttribute('height'));c.width=w*r;c.height=h*r;c.style.height=h+'px';const x=c.getContext('2d');x.scale(r,r);return [x,w,h];}
+
+fetch('../data/battery.json').then(r=>r.json()).then(B=>{
+  const A=B.assumptions,R=B.results,P=[...new Set(R.map(r=>r.panels))],K=[...new Set(R.map(r=>r.battery))];
+  $('sub').textContent=`ข้อมูลจริงทุก 5 นาที ${A.days} วัน (${A.from} → ${A.to}) · บ้านใช้ ${B.house.use_day_median} kWh/วัน · กลางคืน ${B.house.night_median}`;
+  $('assume').textContent=`สมมติ: แบตใช้ได้ ${A.dod*100}% ของความจุ · ประสิทธิภาพไป-กลับ ${A.rte*100}% · ชาร์จ/จ่ายได้ ${A.c_rate}C ต่อก้อน · แผงที่เพิ่มหันทิศเดียวกับแผงเดิม ไม่มีเงาเพิ่ม · ใช้เฉพาะวันที่ส่งไฟย้อนได้ปกติ (ตัดวันที่ถูกปิดส่งออก และตั้งแต่ ${A.skip[0]}) · หน่วยพลังงานล้วน kWh`;
+  // profile
+  const seasons={all:'ทั้งปี',hot:'หน้าร้อน มี.ค.–พ.ค.',rain:'หน้าฝน มิ.ย.–ต.ค.',cool:'หน้าหนาว พ.ย.–ก.พ.'};let season='all';
+  $('season').innerHTML=Object.entries(seasons).map(([k,v])=>`<button data-k="${k}">${v}</button>`).join('');
+  function drawProfile(){[...$('season').children].forEach(b=>b.classList.toggle('on',b.dataset.k===season));
+    const p=B.profile[season],[x,w,h]=prep($('profile')),pad={l:34,r:10,t:10,b:20},ym=4,X=t=>pad.l+(w-pad.l-pad.r)*t/24,Y=v=>h-pad.b-(h-pad.t-pad.b)*v/ym;
+    x.font='11px system-ui';x.fillStyle='#9fb0a4';x.strokeStyle='#2c3a32';for(let i=0;i<=4;i++){x.beginPath();x.moveTo(pad.l,Y(i));x.lineTo(w-pad.r,Y(i));x.stroke();x.fillText(i,10,Y(i)+4);}
+    for(let t=0;t<=24;t+=3)x.fillText(String(t).padStart(2,'0')+':00',X(t)-14,h-4);
+    // surplus (green) and deficit shading
+    for(let t=0;t<24;t++){const u=p.use[t],v=p.pv[t];x.fillStyle=v>u?'#3fd17a44':'#ff6b4a22';x.fillRect(X(t)+1,Y(Math.max(u,v)),X(1)-X(0)-2,Y(Math.min(u,v))-Y(Math.max(u,v)));}
+    const base=Math.min(...p.use.slice(1,6));x.strokeStyle='#ffffff55';x.setLineDash([4,4]);x.beginPath();x.moveTo(pad.l,Y(base));x.lineTo(w-pad.r,Y(base));x.stroke();x.setLineDash([]);
+    for(const [arr,col] of [[p.pv,css('--pv')],[p.use,css('--use')]]){x.strokeStyle=col;x.lineWidth=2.4;x.beginPath();arr.forEach((v,t)=>{const px=X(t+.5);t?x.lineTo(px,Y(v)):x.moveTo(px,Y(v));});x.stroke();x.lineWidth=1;}
+    const sum=a=>a.reduce((s,v)=>s+v,0),sur=sum(p.pv.map((v,t)=>Math.max(0,v-p.use[t]))),def=sum(p.use.map((u,t)=>Math.max(0,u-p.pv[t])));
+    $('profnote').textContent=`บ้านใช้ ${sum(p.use).toFixed(1)} kWh/วัน · แผงผลิต ${sum(p.pv).toFixed(1)} · ไฟเหลือ (เขียว) ${sur.toFixed(1)} kWh ไปชาร์จแบตได้ · ไฟขาด (แดง) ${def.toFixed(1)} kWh · โหลดพื้นฐานกลางดึก ~${base.toFixed(2)} kW = ${(base*24).toFixed(0)} kWh/วัน`;}
+  $('season').onclick=e=>{if(e.target.dataset.k){season=e.target.dataset.k;drawProfile();}};drawProfile();
+  // grid
+  let sel=R.find(r=>r.panels===20&&r.battery===16);
+  const col=v=>`hsl(${(v-35)/65*120},55%,${22+v/100*18}%)`;
+  function drawGrid(){$('grid').innerHTML='<tr><th>แผง \\ แบต</th>'+K.map(k=>`<th>${k?k+' kWh':'ไม่มี'}</th>`).join('')+'</tr>'+P.map(p=>`<tr><th>${p/2} แผง 580 W (${(p*.29).toFixed(1)} kWp)</th>`+K.map(k=>{const r=R.find(r=>r.panels===p&&r.battery===k);return `<td data-p="${p}" data-k="${k}" class="${r===sel?'sel':''}" style="background:${col(r.self_sufficiency)}">${r.self_sufficiency}%</td>`}).join('')+'</tr>').join('');}
+  function show(){const r=sel,base=R.find(r=>r.panels===20&&r.battery===0);
+    $('kpis').innerHTML=[[r.self_sufficiency+'%','ใช้ไฟตัวเอง'],[r.offgrid_days_pct+'%','วันที่ไม่ซื้อไฟเลย'],[r.empty_at_dawn_pct+'%','คืนที่แบตหมดก่อน 6 โมง'],[r.use_year.toLocaleString(),'บ้านใช้ kWh/ปี'],
+      [r.buy_year.toLocaleString(),'ซื้อไฟ kWh/ปี'],[r.sell_year.toLocaleString(),'ไฟเหลือที่แบตรับไม่ไหว kWh/ปี'],[r.pv_year.toLocaleString(),'แผงผลิต kWh/ปี'],[r.buy_less_than_now.toLocaleString(),'ซื้อน้อยลงจากตอนนี้ kWh/ปี']]
+      .map(([b,s])=>`<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join('');
+    const same=R.filter(x=>x.panels===r.panels),one=same.find(x=>x.battery===16),two=same.find(x=>x.battery===32);
+    $('say').innerHTML=`<blockquote>${r.panels/2} แผง: แบต 1 ก้อน ซื้อไฟน้อยลง ${one.buy_less_than_now.toLocaleString()} kWh/ปี · 2 ก้อน ${two.buy_less_than_now.toLocaleString()} kWh/ปี · ก้อนที่ 2 ช่วยเพิ่มแค่ ${(two.buy_less_than_now-one.buy_less_than_now).toLocaleString()} kWh/ปี</blockquote>`;
+    drawGrid();}
+  $('grid').onclick=e=>{const t=e.target.closest('td');if(t){sel=R.find(r=>r.panels===+t.dataset.p&&r.battery===+t.dataset.k);show();}};show();
+  // bills
+  {const [x,w,h]=prep($('bills')),pad={l:60,r:10,t:10,b:34},n=R.length,hi=Math.max(...R.map(r=>r.buy_year))*1.05;
+   const Y=v=>pad.t+(h-pad.t-pad.b)*(hi-v)/hi,bw=(w-pad.l-pad.r)/n;x.font='11px system-ui';
+   const base=R.find(r=>r.panels===20&&r.battery===0).buy_year; // 20 x 290 W = 10 x 580 W
+   R.forEach((r,i)=>{const X=pad.l+i*bw;x.fillStyle=`hsl(${120-r.buy_year/hi*120},55%,45%)`;x.fillRect(X+3,Y(r.buy_year),bw-6,Y(0)-Y(r.buy_year));
+     x.fillStyle='#eef2ea';x.fillText(r.buy_year.toLocaleString(),X+2,Y(r.buy_year)-3);
+     x.fillStyle='#9fb0a4';x.fillText(r.battery?r.battery+'k':'0',X+bw/2-8,h-20);if(r.battery===0)x.fillText(r.panels/2+' แผง',X+2,h-4);});
+   x.strokeStyle='#ffffff88';x.setLineDash([5,4]);x.beginPath();x.moveTo(pad.l,Y(base));x.lineTo(w-pad.r,Y(base));x.stroke();x.setLineDash([]);
+   for(const v of [hi,hi/2,0]){x.fillStyle='#9fb0a4';x.fillText(Math.round(v).toLocaleString(),4,Y(v)+4);}}
+  // table
+  $('table').innerHTML='<tr><th>แผง</th><th>kWp</th><th>แบต kWh</th><th>ใช้ไฟตัวเอง</th><th>วันไม่ซื้อไฟ</th><th>แบตหมดก่อนเช้า</th><th>ซื้อ kWh/ปี</th><th>เหลือ kWh/ปี</th><th>บ้านใช้ kWh/ปี</th><th>ซื้อน้อยลง kWh/ปี</th></tr>'+
+    R.map(r=>`<tr><td>${r.panels/2}</td><td>${r.kwp}</td><td>${r.battery}</td><td>${r.self_sufficiency}%</td><td>${r.offgrid_days_pct}%</td><td>${r.empty_at_dawn_pct}%</td><td>${r.buy_year.toLocaleString()}</td><td>${r.sell_year.toLocaleString()}</td><td>${r.use_year.toLocaleString()}</td><td>${r.buy_less_than_now.toLocaleString()}</td></tr>`).join('');
+});
+
+fetch('../data/battery_month.json').then(r=>r.json()).then(BM=>{
+  let pack='16';
+  $('mpack').innerHTML=Object.keys(BM).map(k=>`<button data-k="${k}">${k} kWh (${(k/16)|0} ก้อน)</button>`).join('');
+  const srcTh=s=>s.map(x=>({measured:'วัดจริง',model:'โมเดล',"daily+shape":'รายวัน+รูปแบบ'}[x]||x)).join('+');
+  function draw(){[...$('mpack').children].forEach(b=>b.classList.toggle('on',b.dataset.k===pack));
+    const M=BM[pack].months,[x,w,h]=prep($('monthly')),pad={l:36,r:36,t:12,b:34},n=M.length,bw=(w-pad.l-pad.r)/n,ym=35,Y=v=>h-pad.b-(h-pad.t-pad.b)*v/ym,Y2=v=>h-pad.b-(h-pad.t-pad.b)*v/31;
+    x.font='11px system-ui';x.strokeStyle='#2c3a32';x.fillStyle='#9fb0a4';
+    for(let v=0;v<=35;v+=7){x.beginPath();x.moveTo(pad.l,Y(v));x.lineTo(w-pad.r,Y(v));x.stroke();x.fillText(v,8,Y(v)+4);}
+    x.fillText('kWh/วัน',2,pad.t+2);x.fillStyle=css('--pv');x.fillText('วันเต็ม',w-pad.r+2,pad.t+2);
+    M.forEach((m,i)=>{const X=pad.l+i*bw,model=m.source.includes('model')||m.source.includes('daily+shape');
+      x.fillStyle=css('--bat');x.fillRect(X+2,Y(m.gave),bw-4,h-pad.b-Y(m.gave));
+      x.fillStyle=css('--use');x.fillRect(X+2,Y(m.gave+m.still),bw-4,Y(m.gave)-Y(m.gave+m.still));
+      x.strokeStyle='#ffffffaa';x.beginPath();x.moveTo(X+1,Y(m.without));x.lineTo(X+bw-1,Y(m.without));x.stroke();
+      if(m.source.every(s=>s==='daily+shape')){x.fillStyle='#0f151299';x.fillRect(X+2,Y(m.without),bw-4,h-pad.b-Y(m.without));}
+      x.fillStyle='#9fb0a4';if(m.month.endsWith('-01')||i===0||m.month.endsWith('-07'))x.fillText(m.month.slice(2),X,h-18);
+      if(m.month.endsWith('-01'))x.fillText(m.month.slice(0,4),X,h-4);});
+    x.strokeStyle=css('--pv');x.lineWidth=2;x.beginPath();M.forEach((m,i)=>{const X=pad.l+i*bw+bw/2,yy=Y2(m.full_days);i?x.lineTo(X,yy):x.moveTo(X,yy);});x.stroke();x.lineWidth=1;
+    M.forEach((m,i)=>{x.fillStyle=css('--pv');x.beginPath();x.arc(pad.l+i*bw+bw/2,Y2(m.full_days),2.5,0,7);x.fill();});
+    const D=M.reduce((a,m)=>a+m.days,0),avg=k=>M.reduce((a,m)=>a+m[k]*m.days,0)/D;
+    $('mnote').textContent=`${pack} kWh (ใช้ได้ ${BM[pack].usable.toFixed(1)}) · ${D} วัน · แบตจ่ายให้บ้าน ${avg('gave').toFixed(1)} kWh/วัน · ยังต้องซื้อ ${avg('still').toFixed(1)} · ไม่มีแบตซื้อ ${avg('without').toFixed(1)} · แท่งจาง = ก่อน 24 ส.ค. 2025 (รายวันกระจายตามรูปแบบ หยาบกว่า) · ข้อมูลจาก solarq battery-month`;
+    $('mtable').innerHTML='<tr><th>เดือน</th><th>วัน</th><th>ชาร์จได้ kWh/วัน</th><th>สูงสุด %</th><th>วันเต็ม</th><th>แบตจ่าย kWh/วัน</th><th>ยังซื้อ kWh/วัน</th><th>ไม่มีแบตซื้อ</th><th>มีไฟถึงเที่ยงคืน</th><th>ที่มา</th></tr>'+
+      M.map(m=>`<tr><td>${m.month}</td><td>${m.days}</td><td>${m.charged}</td><td>${m.peak_pct}%</td><td>${m.full_days}</td><td>${m.gave}</td><td>${m.still}</td><td>${m.without}</td><td>${m.lasted}/${m.days}</td><td>${srcTh(m.source)}</td></tr>`).join('');}
+  $('mpack').onclick=e=>{if(e.target.dataset.k){pack=e.target.dataset.k;draw();}};draw();
+});
+
+fetch('../data/hours.json').then(r=>r.json()).then(HR=>{
+  const ids=['panels','kwh','ac','dod'],v=id=>+$('t-'+id).value;
+  function sim(panels,kwh,ac,dod,filter){
+    const f=panels*HR.panel_w/1000/HR.kwp_now,usable=kwh*dod/100,eta=Math.sqrt(0.92),pmax=Math.max(kwh*0.5,0.001);
+    let soc=usable/2,prev=null;const M={};
+    for(const day of HR.days){if(!filter(day))continue;
+      if(prev&&(new Date(day.d)-new Date(prev))>86400000*1.5)soc=usable/2;prev=day.d;
+      const m=M[day.d.slice(0,7)]??=({days:0,charged:0,gave:0,still:0,base:0,full:0,lasted:0});m.days++;
+      let peak=soc;
+      for(let h=0;h<24;h++){const pv=Math.min(day.pv[h]*f,ac),u=day.use[h],net=pv-u;
+        m.base+=Math.max(0,u-Math.min(day.pv[h],HR.ac_now));
+        if(net>0&&usable>0){const c=Math.min(net,pmax,(usable-soc)/eta);soc+=c*eta;m.charged+=c;}
+        else if(net<0){const x=usable>0?Math.min(-net,pmax,soc*eta):0;soc-=x/eta;m.gave+=x;m.still+=-net-x;}
+        if(h>=9&&h<=17)peak=Math.max(peak,soc);}
+      if(usable>0&&peak>=usable-0.05)m.full++;if(soc>0.01)m.lasted++;}
+    return M;}
+  function run(){ids.forEach(id=>$('v-'+id).textContent=id==='panels'?`${v(id)} แผง = ${(v(id)*.58).toFixed(2)} kWp`:id==='dod'?v(id)+'%':v(id)+(id==='ac'?' kW':' kWh'));
+    const r=$('t-range').value,filter=r==='measured'?d=>d.s==='measured':r==='2025'?d=>d.d.startsWith('2025'):()=>true;
+    const M=sim(v('panels'),v('kwh'),v('ac'),v('dod'),filter),K=Object.keys(M).sort(),D=K.reduce((a,k)=>a+M[k].days,0);
+    const t=k=>K.reduce((a,m)=>a+M[m][k],0),full=t('full');
+    $('t-kpis').innerHTML=[[`${(full/D*100).toFixed(0)}%`,`วันที่แบตเต็ม (${full}/${D})`],[(t('charged')/D).toFixed(1),'ชาร์จได้ kWh/วัน'],[(t('still')/D).toFixed(1),'ยังซื้อ kWh/วัน'],[(t('base')/D).toFixed(1),'ตอนนี้ซื้อ kWh/วัน (10 แผง ไม่มีแบต)']]
+      .map(([b,s])=>`<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join('');
+    const [x,w,h]=prep($('t-chart')),pad={l:36,r:36,t:12,b:34},n=K.length,bw=(w-pad.l-pad.r)/n,ym=36,Y=v=>h-pad.b-(h-pad.t-pad.b)*v/ym,Y2=v=>h-pad.b-(h-pad.t-pad.b)*v/31;
+    x.font='11px system-ui';x.strokeStyle='#2c3a32';x.fillStyle='#9fb0a4';for(let q=0;q<=36;q+=9){x.beginPath();x.moveTo(pad.l,Y(q));x.lineTo(w-pad.r,Y(q));x.stroke();x.fillText(q,8,Y(q)+4);}
+    K.forEach((k,i)=>{const m=M[k],X=pad.l+i*bw,g=m.gave/m.days,st=m.still/m.days,b=m.base/m.days;
+      x.fillStyle=css('--bat');x.fillRect(X+2,Y(g),bw-4,h-pad.b-Y(g));x.fillStyle=css('--use');x.fillRect(X+2,Y(g+st),bw-4,Y(g)-Y(g+st));
+      x.strokeStyle='#ffffffaa';x.beginPath();x.moveTo(X+1,Y(b));x.lineTo(X+bw-1,Y(b));x.stroke();
+      x.fillStyle='#9fb0a4';if(k.endsWith('-01')||k.endsWith('-07')||i===0)x.fillText(k.slice(2),X,h-18);});
+    x.strokeStyle=css('--pv');x.lineWidth=2;x.beginPath();K.forEach((k,i)=>{const X=pad.l+i*bw+bw/2,yy=Y2(M[k].full/M[k].days*31);i?x.lineTo(X,yy):x.moveTo(X,yy);});x.stroke();x.lineWidth=1;
+    const worst=K.reduce((a,k)=>M[k].full/M[k].days<M[a].full/M[a].days?k:a,K[0]);
+    $('t-note').textContent=`แสงรายวันจริง ${D} วัน · การใช้ไฟเป็นวันเฉลี่ยของแต่ละเดือน (ฉบับ public ไม่แสดงกิจวัตรรายวัน) · แผงเพิ่มคิดทิศเดียวกับแผงเดิม ไม่มีเงาเพิ่ม · inverter ตัดยอดที่ ${v('ac')} kW · เดือนที่แบตเต็มน้อยสุด ${worst} (${M[worst].full}/${M[worst].days} วัน) · เส้นเหลือง = สัดส่วนวันที่เต็มของเดือน (สเกล 31)`;}
+  ids.concat(['range']).forEach(id=>$('t-'+id).oninput=run);run();
+});
+</script>
+</html>
+
+<script src="../nav.js" defer></script>
+<style>body{padding-top:72px}@media(max-width:1340px){body{padding-top:0;padding-bottom:84px}}@media(max-width:700px){header{flex-wrap:wrap;gap:6px 12px;padding:14px 14px 10px}header h1{white-space:nowrap}main{padding:12px 10px;gap:10px}.ctrls{gap:10px}.ctrls label{width:100%;justify-content:space-between}.ctrls input[type=range]{flex:1}.kpis{grid-template-columns:1fr 1fr}.kpi b{font-size:19px}table{font-size:11px}th,td{padding:4px}.tabs button{margin-bottom:4px}}</style>

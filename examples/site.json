@@ -1,0 +1,12 @@
+{
+  "name": "example-house",
+  "lat": 19.0,
+  "lon": 99.0,
+  "elevation_m": 300,
+  "tz": "Asia/Bangkok",
+  "array": {"panels": 10, "panel_w": 580, "module_area_m2": 2.58, "tilt_deg": 25, "azimuth_deg": 210, "inverter_ac_kw": 5.5},
+  "data": {"five_min_csv": "examples/synthetic_5min.csv", "daily_csv": null},
+  "fit": {"split_date": "2025-10-15"},
+  "battery": {"pack_kwh": 16, "sizes_kwh": [0, 16, 32, 48], "panels": [10, 15, 20, 25], "dod": 0.9, "round_trip": 0.92, "c_rate": 0.5},
+  "out_dir": "web/data"
+}

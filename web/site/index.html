@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Home solar · 5.8 kWp study</title>
+<style>
+:root{--bg:#0f1512;--card:#17201b;--line:#2c3a32;--fg:#eef2ea;--muted:#9fb0a4;--sun:#ffc53d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,-apple-system,sans-serif}
+main{max-width:980px;margin:0 auto;padding:84px 22px 48px}
+h1{font-size:30px;margin:0 0 6px}p.lead{color:var(--muted);margin:0 0 28px;max-width:680px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+a.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;color:var(--fg);text-decoration:none}
+a.card:hover{border-color:var(--sun)}a.card b{display:block;font-size:17px;margin-bottom:6px}a.card span{color:var(--muted);font-size:13px}
+.facts{margin-top:28px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:16px}
+@media(max-width:1340px){main{padding-top:32px;padding-bottom:96px}}@media(max-width:760px){.grid{grid-template-columns:1fr}main{padding-top:24px}}
+</style>
+<main>
+<h1>Home solar · 5.8 kWp</h1>
+<p class="lead">ตัวอย่างบ้านหนึ่งหลัง แผง 10 × 580 W (ข้อมูลในชุดนี้สังเคราะห์จาก scripts/make_synthetic.py) เปลี่ยน examples/site.json ให้ชี้ไฟล์ inverter ของคุณ แล้ว build ใหม่ ตัวเลขเป็นหน่วยพลังงาน (kWh) อย่างเดียว</p>
+<div class="grid">
+  <a class="card" href="3d/"><b>3D บ้าน + ดวงอาทิตย์</b><span>เงาและทางเดินของดวงอาทิตย์ทั้งวันและทั้ง 12 เดือน บนหลังคาที่วางแผงตามจริง</span></a>
+  <a class="card" href="nasa/"><b>NASA vs แผงจริง</b><span>แสงแดดจาก NASA เทียบไฟที่ผลิตได้จริงราย 5 นาที 2.5 ปี พร้อมโมเดลทำนาย</span></a>
+  <a class="card" href="battery/"><b>แบต + แผง</b><span>ถ้าใส่แบตหรือเพิ่มแผง แบตจะเต็มกี่วัน และยังต้องซื้อไฟกี่ kWh</span></a>
+</div>
+<p class="facts">ดวงอาทิตย์คำนวณที่ 19°N 99°E (แก้ใน web/3d-src/src/model.ts) · บ้านรอบข้างในหน้า 3D เป็นผังจำลอง · ไม่มีภาพดาวเทียม · build ด้วย --private การใช้ไฟรายชั่วโมงในตัวปรับจะเป็นค่าเฉลี่ยรายเดือน</p>
+</main>
+<script src="nav.js" defer></script>
+</html>
