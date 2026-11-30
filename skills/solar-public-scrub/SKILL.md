@@ -20,6 +20,7 @@ they learn when nobody is home?" for every file.
 | Drone or roof photos | proof images, comparisons | the house itself |
 | Per-day hourly house use | battery tuner data, replays | shows when the household sleeps, works and travels |
 | Owner's name | labels like "<name>'s house" | personal data |
+| Project names | `package.json` / lockfile `name`, folder names, page titles | a real build shipped the district in its npm package name |
 
 Weather from a ~55 km grid cell, monthly energy totals and averaged daily profiles are fine.
 
