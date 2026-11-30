@@ -17,7 +17,7 @@ step before doing that step; each one lists the traps that cost real time.
 | 2 | Query it, never guess | `scripts/solar_energy.py` answers with window + reading count | [references/02-query.md](references/02-query.md), skill `/solar-query` |
 | 3 | Find blocked-export days | list of capped days, excluded everywhere | [references/03-capped-days.md](references/03-capped-days.md) |
 | 4 | Fit NASA POWER to the real output | `nasa.json`, train/test scores, hour factors | [references/04-nasa-fit.md](references/04-nasa-fit.md) |
-| 5 | Battery + panel simulator | `battery.json`, `battery_month.json`, `hours.json` | [references/05-battery.md](references/05-battery.md) |
+| 5 | Battery + panel simulator | `battery.json`, `battery_month.json`, `hours.json` | [references/05-battery.md](references/05-battery.md), skill `/solar-sim` |
 | 6 | Daylight 3D roof + sun paths + month compare | `web/site/3d/` | [references/06-3d-sun.md](references/06-3d-sun.md) |
 | 7 | Village shade map (optional, private) | shadow raster + sun-hours | [references/07-shade-map.md](references/07-shade-map.md) |
 | 8 | Pages, nav, responsive, verification | `web/site/` | [references/08-web.md](references/08-web.md) |

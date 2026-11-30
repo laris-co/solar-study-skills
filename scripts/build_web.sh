@@ -14,4 +14,5 @@ rm -rf web/site/3d && mkdir -p web/site/3d
 cp -R web/3d-src/index.html web/3d-src/style.css web/3d-src/samples.json web/3d-src/dist web/3d-src/vendor web/site/3d/
 rm -rf web/site/data && cp -R web/data web/site/data
 rm -f web/site/data/nasa-daily.json web/site/data/nasa-hourly.json
+mkdir -p web/site/sim && $PY scripts/solar_sim.py web/data/hours.json --html web/site/sim/index.html --nav ../nav.js
 echo "done: serve with  python3 -m http.server 8790 --bind 127.0.0.1 --directory web/site"

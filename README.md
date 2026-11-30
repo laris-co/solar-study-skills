@@ -14,6 +14,7 @@ examples use a synthetic generator.
 | [`solar-study`](skills/solar-study/SKILL.md) | the end-to-end method, 8 reference chapters with every trap we hit |
 | [`solar-query`](skills/solar-query/SKILL.md) | answer energy questions only from a query run in that answer |
 | [`solar-public-scrub`](skills/solar-public-scrub/SKILL.md) | publish without revealing the location or the household's routine |
+| [`solar-sim`](skills/solar-sim/SKILL.md) | interactive what-if: more panels, bigger battery, hour-by-hour power flow; terminal prompt or one self-contained web page |
 
 Install (Claude Code): copy or symlink the folders under `skills/` into `~/.claude/skills/`.
 
@@ -31,6 +32,7 @@ python3 scripts/solar_energy.py capped                    # finds the planted ze
 python3 scripts/solar_energy.py battery-month --kwh 16 --kwp 9.86
 pip install -r requirements.txt                           # only fit_nasa.py needs pvlib/pandas/numpy
 scripts/build_web.sh examples/site.json --private         # needs Node 20+ for the 3D build and internet for NASA POWER
+python3 scripts/solar_sim.py web/data/hours.json             # interactive what-if prompt (type help); --html sim.html for a web page
 python3 -m http.server 8790 --bind 127.0.0.1 --directory web/site
 ```
 
@@ -44,6 +46,7 @@ the pipeline. Point `examples/site.json` at your own 5-minute CSV (columns in
 |---|---|---|
 | `scripts/make_synthetic.py` | synthetic 5-minute inverter CSV with planted zero-export days | stdlib |
 | `scripts/solar_energy.py` | query CLI: day, between, range, meter, base, capped, spare, battery-month, site-data | stdlib |
+| `scripts/solar_sim.py` | interactive panel + battery simulator (prompt, one-shot `--hour/--table/--grid/--year/--json`, `--html` page) | stdlib |
 | `scripts/battery_grid.py` | panels x battery matrix, 5-minute simulation, seasonal use profiles | stdlib |
 | `scripts/fit_nasa.py` | NASA POWER download + naive / physics / hour-curve models, train/test scores | pvlib, pandas, numpy |
 | `scripts/build_web.sh` | all of the above + compile the 3D page into `web/site/` | python, node |

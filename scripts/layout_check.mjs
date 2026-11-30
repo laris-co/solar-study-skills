@@ -8,7 +8,7 @@ const base = process.argv[2] || 'http://127.0.0.1:8790';
 const out = process.argv[3] || 'layout-shots';
 mkdirSync(out, { recursive: true });
 const sizes = [[390, 844], [820, 1180], [1180, 820], [1280, 800], [1366, 768], [1440, 900], [1920, 1080]];
-const pages = ['', '3d/', 'nasa/', 'battery/'];
+const pages = ['', '3d/', 'nasa/', 'battery/', 'sim/'];
 const browser = await chromium.launch();
 let bad = 0;
 for (const [w, h] of sizes) {
@@ -24,12 +24,13 @@ for (const [w, h] of sizes) {
       const boxes = [...document.querySelectorAll(sel)].map(e => e.getBoundingClientRect()).filter(b => b.width);
       let overlaps = 0;
       for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) if (ov(boxes[i], boxes[j])) overlaps++;
-      return { sideways: document.documentElement.scrollWidth > innerWidth, overlaps };
+      const nav = document.getElementById('solar-nav')?.getBoundingClientRect();   // fixed, so it never causes sideways scroll
+      return { sideways: document.documentElement.scrollWidth > innerWidth, overlaps, navOut: !!nav && (nav.left < 0 || nav.right > innerWidth) };
     });
     const tag = `${w}x${h}-${(p || 'home').replace('/', '')}`;
     await page.screenshot({ path: `${out}/${tag}.png` });
-    if (r.sideways || r.overlaps) bad++;
-    console.log(tag.padEnd(22), r.sideways ? 'SIDEWAYS-SCROLL' : 'ok', 'overlaps', r.overlaps);
+    if (r.sideways || r.overlaps || r.navOut) bad++;
+    console.log(tag.padEnd(22), r.sideways ? 'SIDEWAYS-SCROLL' : 'ok', 'overlaps', r.overlaps, r.navOut ? 'MENU-OFF-SCREEN' : '');
   }
   // charts must not grow when tabs are clicked
   await page.goto(base + '/battery/', { waitUntil: 'networkidle' });
