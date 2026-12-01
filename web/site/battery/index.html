@@ -216,7 +216,7 @@ fetch(document.querySelector('script[data-hours]')?.dataset.hours||'../data/hour
     const day=H.reduce((a,x)=>({buy:a.buy+x.buy,bat:a.bat+x.fromBat,extra:a.extra+x.extra,pv:a.pv+x.pv}),{buy:0,bat:0,extra:0,pv:0}),full=H.some(x=>x.pct>.98);
     $('f-note').innerHTML=`วันเฉลี่ยของ ${$('f-month').value} (${T.n} วัน): แผงผลิต <b style="color:${C.pv}">${day.pv.toFixed(1)}</b> kWh · แบตจ่ายให้บ้าน <b style="color:${C.bat}">${day.bat.toFixed(1)}</b> · ซื้อจากการไฟฟ้า <b style="color:${C.buy}">${day.buy.toFixed(1)}</b> · ไฟเหลือที่แบตรับไม่ไหว <b style="color:${C.extra}">${day.extra.toFixed(1)}</b> kWh · แบต${full?'<b style="color:#3fd17a"> เต็ม</b>':'ไม่เต็ม'}ในวันนี้ · เส้นยิ่งหนา = ไฟยิ่งเยอะ`;}
   let timer;$('f-play').onclick=()=>{if(timer){clearInterval(timer);timer=0;$('f-play').textContent='เล่นทั้งวัน';return;}
-    $('f-play').textContent='หยุด';$('f-hour').value=0;timer=setInterval(()=>{const v=+$('f-hour').value;if(v>=95){clearInterval(timer);timer=0;$('f-play').textContent='เล่นทั้งวัน';}else{$('f-hour').value=v+1;}draw();},450);draw();};
+    $('f-play').textContent='หยุด';timer=setInterval(()=>{const v=+$('f-hour').value;$('f-hour').value=v>=95?0:v+1;draw();},450);draw();};
   ['f-month','f-hour','t-panels','t-kwh','t-ac','t-dod'].forEach(id=>document.getElementById(id).addEventListener('input',draw));
   const bpk=[...document.querySelectorAll('.bpk button')],bpkMark=()=>bpk.forEach(b=>b.classList.toggle('on',+b.dataset.k===+document.getElementById('t-kwh').value));
   bpk.forEach(b=>b.onclick=()=>{const k=document.getElementById('t-kwh');k.value=b.dataset.k;k.dispatchEvent(new Event('input',{bubbles:true}));});
