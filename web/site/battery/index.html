@@ -19,7 +19,7 @@ canvas{width:100%;display:block}table{width:100%;border-collapse:collapse;font-s
 @keyframes dash{to{stroke-dashoffset:-24}}.fl{stroke-dasharray:10 14;animation:dash .8s linear infinite;fill:none;stroke-linecap:round}
 blockquote{margin:8px 0;padding:8px 12px;border-left:3px solid var(--pv);background:#1d2721;border-radius:0 6px 6px 0}
 @media(max-width:900px){main{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}}
-</style>
+.bpk{display:inline-flex;gap:4px;align-items:center;margin-left:10px;font-size:13px;color:#9fb0a4}.bpk button{padding:6px 12px;border-radius:999px;border:1px solid #3fd17a66;background:#0f1714;color:#cfe;font:600 13px system-ui;cursor:pointer}.bpk button.on{background:#3fd17a;color:#08110c;border-color:#3fd17a}</style>
 <header><h1>จำลองแบต + แผง</h1><span id="sub"></span></header>
 <main>
 <section class="card full"><h2>บ้านใช้ไฟยังไงทั้งวัน (เฉลี่ยรายชั่วโมงจากข้อมูลจริง)</h2>
@@ -39,6 +39,7 @@ blockquote{margin:8px 0;padding:8px 12px;border-left:3px solid var(--pv);backgro
     <div class="flow-head"><b>ไฟไหลยังไงในหนึ่งวัน</b>
       <label>เดือน <select id="f-month"></select></label>
       <button id="f-play" type="button">เล่นทั้งวัน</button>
+      <span class="bpk" role="group" aria-label="จำนวนแบต (ก้อนละ 16 kWh)">แบต <button type="button" data-k="0">ไม่มี</button><button type="button" data-k="16">1 ก้อน</button><button type="button" data-k="32">2 ก้อน</button><button type="button" data-k="48">3 ก้อน</button></span>
       <input type="range" id="f-hour" min="0" max="23" value="12"><b id="f-time">12:00</b></div>
     <svg id="f-svg" viewBox="0 0 1000 380" role="img" aria-label="ภาพการไหลของไฟ แผง แบต บ้าน การไฟฟ้า"></svg>
     <p class="note" id="f-note"></p>
@@ -215,7 +216,10 @@ fetch(document.querySelector('script[data-hours]')?.dataset.hours||'../data/hour
     $('f-note').innerHTML=`วันเฉลี่ยของ ${$('f-month').value} (${T.n} วัน): แผงผลิต <b style="color:${C.pv}">${day.pv.toFixed(1)}</b> kWh · แบตจ่ายให้บ้าน <b style="color:${C.bat}">${day.bat.toFixed(1)}</b> · ซื้อจากการไฟฟ้า <b style="color:${C.buy}">${day.buy.toFixed(1)}</b> · ไฟเหลือที่แบตรับไม่ไหว <b style="color:${C.extra}">${day.extra.toFixed(1)}</b> kWh · แบต${full?'<b style="color:#3fd17a"> เต็ม</b>':'ไม่เต็ม'}ในวันนี้ · เส้นยิ่งหนา = ไฟยิ่งเยอะ`;}
   let timer;$('f-play').onclick=()=>{if(timer){clearInterval(timer);timer=0;$('f-play').textContent='เล่นทั้งวัน';return;}
     $('f-play').textContent='หยุด';$('f-hour').value=0;timer=setInterval(()=>{const v=+$('f-hour').value;if(v>=23){clearInterval(timer);timer=0;$('f-play').textContent='เล่นทั้งวัน';}else{$('f-hour').value=v+1;}draw();},450);draw();};
-  ['f-month','f-hour','t-panels','t-kwh','t-ac','t-dod'].forEach(id=>document.getElementById(id).addEventListener('input',draw));draw();addEventListener('resize',draw);
+  ['f-month','f-hour','t-panels','t-kwh','t-ac','t-dod'].forEach(id=>document.getElementById(id).addEventListener('input',draw));
+  const bpk=[...document.querySelectorAll('.bpk button')],bpkMark=()=>bpk.forEach(b=>b.classList.toggle('on',+b.dataset.k===+document.getElementById('t-kwh').value));
+  bpk.forEach(b=>b.onclick=()=>{const k=document.getElementById('t-kwh');k.value=b.dataset.k;k.dispatchEvent(new Event('input',{bubbles:true}));});
+  document.getElementById('t-kwh').addEventListener('input',bpkMark);bpkMark();draw();addEventListener('resize',draw);
 });
 </script>
 </html>
